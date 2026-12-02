@@ -1,6 +1,15 @@
 # Jazz Jackrabbit for PlayStation 4
 
-Play the original 1994 Jazz Jackrabbit campaign on PS4 with the OpenJazz engine, OpenOrbis and SDL2. Version **0.04** corrects the executable layout produced by older OpenOrbis SDKs. The in-game cheat menu supports invincibility, extra lives and direct level selection. Bring the files from your own DOS installation to build a single local PKG.
+Play the original 1994 Jazz Jackrabbit campaign on PS4 with the OpenJazz engine, OpenOrbis and SDL2. The in-game cheat menu supports invincibility, extra lives and direct level selection.
+
+## Install the public release
+
+1. Download **OpenJazz-PS4-0.05.pkg** from the [GitHub release](https://github.com/NichlasEk/Jazz_Jackrabbit_PS4/releases/tag/v0.05).
+2. On the console, create `/data/OpenJazz/Jazz/`. Copy the contents of your own Jazz Jackrabbit DOS game directory there. Check that the resulting path is `/data/OpenJazz/Jazz/MENU.000`. Use the same guest path in shadPS4 by placing the files under `data/OpenJazz/Jazz/` in its user directory.
+3. Install the PKG and launch **Jazz Jackrabbit**. Press L3 + R3 during gameplay to open the cheat menu.
+
+The download contains the engine and license notices. The registered levels, graphics, music and sound files come from your own installation. The public PKG uses the same title ID as the local full-data build. Copy your data before replacing an older installation. [Jazz Jackrabbit Collection on GOG](https://www.gog.com/en/game/jazz_jackrabbit_collection)
+
 
 ![Jazz running through Diamondus in shadPS4](docs/screenshots/diamondus.png)
 
@@ -31,7 +40,7 @@ Open the menu during single-player gameplay. The level clock pauses while you ch
 | --- | --- |
 | ![Invincibility enabled and four lives in shadPS4](docs/screenshots/cheat-menu.png) | ![Level selection with Medivo highlighted in shadPS4](docs/screenshots/level-select.png) |
 
-The full installation used for testing contains **79 regular and secret stages and 30 bonus maps**. The build generates the list from the files it packages.
+The full installation used for testing contains **79 regular and secret stages and 30 bonus maps**. The public release discovers stages in the external data directory.
 
 ## Build a local PKG
 
@@ -49,13 +58,13 @@ cmake -S OpenJazz -B build/native -G Ninja \
   -DOPENJAZZ_SDL2_ARCHIVE="$PWD/build/sdl2/libSDL2.a"
 ```
 
-Pass the directory containing `MENU.000`, `LEVEL0.000` and the other original files. You can also place them in `data/Jazz/` and omit the argument.
+To reproduce the public package, run `python3 OpenJazz/builds/ps4/package.py --public`. To build a private all-in-one package, pass the directory containing `MENU.000`, `LEVEL0.000` and the other original files. You can also place them in `data/Jazz/` and omit the argument.
 
 ```sh
 python3 OpenJazz/builds/ps4/package.py "/path/to/Jazz"
 ```
 
-The output is **`dist/OpenJazz-PS4-0.04.pkg`**, title ID **`JAZZ01994`**. Install that single file using your PS4 homebrew package installer. The package includes the selected game resources under `/app0/Jazz`. OpenJazz uses `/data/OpenJazz` for writable configuration and logs. The original game files and locally built packages stay outside version control.
+The output is **`dist/OpenJazz-PS4-0.05-local.pkg`**, title ID **`JAZZ01994`**. Install that single file using your PS4 homebrew package installer. The package includes the selected game resources under `/app0/Jazz`. OpenJazz uses `/data/OpenJazz` for writable configuration and logs. The original game files and locally built packages stay outside version control.
 
 ## Compatibility with older OpenOrbis installations
 
@@ -65,7 +74,7 @@ To build the converter for use in other projects, run `bash OpenJazz/builds/ps4/
 
 ## Run in shadPS4
 
-The packager also creates a runnable app directory. Start the emulator with the following command, substituting your shadPS4 executable if needed.
+The private all-in-one build also creates a runnable app directory. Start the emulator with the following command, substituting your shadPS4 executable if needed.
 
 ```sh
 shadps4 -g "$PWD/build/app0/eboot.bin"

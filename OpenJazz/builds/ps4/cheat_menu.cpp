@@ -7,7 +7,14 @@
 #include "loop.h"
 #include "player/player.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <dirent.h>
+#include <fcntl.h>
+#include <orbis/libkernel.h>
 #include <vector>
 
 namespace {
@@ -16,17 +23,85 @@ struct Stage {
 	char label[72];
 };
 
+// The public PKG reads the player's own data directory. Enumerate once per
+// menu visit so adding or replacing a game installation needs no index file.
+void scanExternalStages(std::vector<Stage>& stages) {
+	const int fd = sceKernelOpen(DATAPATH, O_RDONLY | O_DIRECTORY, 0);
+	if (fd < 0) return;
+	alignas(dirent) char buffer[8192];
+	int bytes;
+	while ((bytes = sceKernelGetdents(fd, buffer, sizeof(buffer))) > 0) {
+		for (int pos = 0; pos + 8 <= bytes; ) {
+			const auto *entry = reinterpret_cast<const dirent *>(buffer + pos);
+			if (entry->d_reclen < 8 + entry->d_namlen || !entry->d_reclen ||
+			    pos + entry->d_reclen > bytes) break;
+			pos += entry->d_reclen;
+			char name[16] = {};
+			if (entry->d_namlen >= sizeof(name)) continue;
+			for (int i = 0; i < entry->d_namlen; ++i)
+				name[i] = std::toupper(static_cast<unsigned char>(entry->d_name[i]));
+			const bool bonus = !std::strncmp(name, "BONUSMAP.", 9);
+			const int prefix = bonus ? 9 : 7;
+			if (!bonus && (std::strncmp(name, "LEVEL", 5) || !std::isdigit(name[5]) || name[6] != '.')) continue;
+			if (std::strlen(name) != static_cast<size_t>(prefix + 3) ||
+			    std::strspn(name + prefix, "0123456789") != 3) continue;
+			Stage stage{};
+			std::memcpy(stage.file, entry->d_name, entry->d_namlen);
+			int world = std::atoi(name + prefix);
+			if (bonus) {
+				snprintf(stage.label, sizeof(stage.label), "bonus %d", world + 1);
+			} else {
+				char planet[40];
+				snprintf(planet, sizeof(planet), "world %03d", world);
+				char path[160];
+				FILE *file = nullptr;
+				for (const char *base : {"PLANET", "planet"}) {
+					snprintf(path, sizeof(path), "%s/%s.%03d", DATAPATH, base, world);
+					file = fopen(path, "rb");
+					if (file) break;
+				}
+				if (file) {
+					unsigned char header[3];
+					if (fread(header, 1, 3, file) == 3 && header[2] && header[2] < sizeof(planet)) {
+						char title[40] = {};
+						if (fread(title, 1, header[2], file) == header[2] && title[0]) {
+							for (int i = 0; title[i]; ++i) title[i] = std::tolower(static_cast<unsigned char>(title[i]));
+							std::strcpy(planet, title);
+						}
+					}
+					fclose(file);
+				}
+				snprintf(stage.label, sizeof(stage.label), "%s  %d", planet, name[5] - '0' + 1);
+			}
+			stages.push_back(stage);
+		}
+	}
+	sceKernelClose(fd);
+	std::sort(stages.begin(), stages.end(), [](const Stage& a, const Stage& b) {
+		auto order = [](const char *name) {
+			bool bonus = std::toupper(name[0]) == 'B';
+			return (bonus ? 10000 : 0) + std::atoi(std::strchr(name, '.') + 1) * 10 +
+			       (bonus ? 0 : name[5] - '0');
+		};
+		return order(a.file) < order(b.file);
+	});
+}
+
 int selectStage(Game *game) {
 	std::vector<Stage> stages;
 	FILE *catalog = fopen("/app0/levels.txt", "r");
-	if (!catalog) return E_RETURN;
-	char line[100];
-	Stage stage;
-	while (fgets(line, sizeof(line), catalog)) {
-		if (sscanf(line, "%23s %71[^\n]", stage.file, stage.label) == 2)
-			stages.push_back(stage);
+	if (catalog) {
+		char line[100];
+		Stage stage;
+		while (fgets(line, sizeof(line), catalog)) {
+			if (sscanf(line, "%23s %71[^\n]", stage.file, stage.label) == 2)
+				stages.push_back(stage);
+		}
+		fclose(catalog);
+	} else {
+		scanExternalStages(stages);
 	}
-	fclose(catalog);
+
 	const int count = static_cast<int>(stages.size());
 	if (!count) return E_RETURN;
 

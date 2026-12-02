@@ -1,4 +1,5 @@
-"""Build the PS4 executable and a private package from a Jazz installation."""
+"""Package the PS4 engine, optionally including a local Jazz installation."""
+import argparse
 import os
 from pathlib import Path
 import re
@@ -6,32 +7,49 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 src = Path(__file__).resolve().parents[2]
 root = src.parent
-game = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "data/Jazz"
+parser = argparse.ArgumentParser(description=__doc__)
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("game", type=Path, nargs="?", help="local DOS game directory")
+mode.add_argument("--public", action="store_true", help="build an engine-only release")
+args = parser.parse_args()
+game = (args.game or root/"data/Jazz").resolve()
+version = "0.05"
+
 build = root / "build"
 sdk = Path(os.environ.get("OO_PS4_TOOLCHAIN", "/opt/openorbis/OpenOrbis/PS4Toolchain"))
 os.environ["OO_PS4_TOOLCHAIN"] = str(sdk)
 os.environ.setdefault("DOTNET_BUNDLE_EXTRACT_BASE_DIR", str(build/"pkgtool-cache"))
 tools = sdk / "bin/linux"
-app = build / "app0"
+build.mkdir(exist_ok=True)
+public_stage = tempfile.TemporaryDirectory(dir=build, prefix="public-") if args.public else None
+app = Path(public_stage.name) if public_stage else build/"app0"
+native = build/("native-public" if args.public else "native")
 dist = root / "dist"
 content = "IV0000-JAZZ01994_00-OPENJAZZPS400001"
 def run(*args, cwd=root):
     subprocess.run(list(map(str, args)), cwd=cwd, check=True)
 
-if not (game / "MENU.000").is_file():
+if not args.public and not (game / "MENU.000").is_file():
     sys.exit(f"Missing game data in {game}")
-run("cmake", "-S", src, "-B", build/"native", "-G", "Ninja",
-    "-DCMAKE_TOOLCHAIN_FILE="+str(src/"builds/ps4/toolchain.cmake"), "-DCMAKE_BUILD_TYPE=Release")
-run("cmake", "--build", build/"native", "--target", "OpenJazz", "-j8")
-for d in ("Jazz", "sce_sys/about", "sce_module"):
+options = []
+if args.public:
+    options.append("-DDATAPATH=/data/OpenJazz/Jazz")
+    sdl = build/"sdl2/libSDL2.a"
+    if sdl.exists():
+        options.append("-DOPENJAZZ_SDL2_ARCHIVE=" + str(sdl))
+run("cmake", "-S", src, "-B", native, "-G", "Ninja",
+    "-DCMAKE_TOOLCHAIN_FILE="+str(src/"builds/ps4/toolchain.cmake"), "-DCMAKE_BUILD_TYPE=Release", *options)
+run("cmake", "--build", native, "--target", "OpenJazz", "-j8")
+for d in ("sce_sys/about", "sce_module"):
     (app/d).mkdir(parents=True, exist_ok=True)
 dist.mkdir(exist_ok=True)
 def convert(converter):
-    run(converter, "-in", build/"native/OpenJazz", "-out", build/"OpenJazz.oelf",
+    run(converter, "-in", native/"OpenJazz", "-out", build/"OpenJazz.oelf",
         "--eboot", app/"eboot.bin", "--paid", "0x3800000000000011")
 
 
@@ -56,38 +74,44 @@ if has_overlapping_loads(build/"OpenJazz.oelf"):
     convert(converter)
     if has_overlapping_loads(build/"OpenJazz.oelf"):
         sys.exit("Overlapping PT_LOAD entries in the converted executable")
-selected = set()
-for p in game.iterdir():
-    if p.is_file() and (re.fullmatch(r"\.(?:\d{3}|0SC|0FN|PSM|MUS)", p.suffix.upper())
-                        or re.fullmatch(r"MACRO\.[1-4]", p.name.upper())):
-        selected.add(p.name)
-        shutil.copyfile(p, app/"Jazz"/p.name)
-# Index the levels actually shipped, including secret and bonus stages.
-rows = []
-for name in selected:
-    match = re.fullmatch(r"(LEVEL(\d)|BONUSMAP)\.(\d{3})", name.upper())
-    if not match:
-        continue
-    stage, world = match.group(2), int(match.group(3))
-    if stage is None:
-        rows.append(((1, world, 0), name, f"bonus {world + 1}"))
-        continue
-    planet = f"world {world:03}"
-    planet_file = game / f"PLANET.{world:03}"
-    if planet_file.exists():
-        header = planet_file.read_bytes()[:64]
-        title = header[3:3+header[2]].split(b"\0")[0].decode("ascii", "ignore").strip()
-        if title:
-            planet = title.lower()
-    rows.append(((0, world, int(stage)), name, f"{planet}  {int(stage) + 1}"))
-(app/"levels.txt").write_text("".join(f"{name} {label}\n" for _, name, label in sorted(rows)))
-for staged in (app/"Jazz").iterdir():
-    if staged.is_file() and staged.name not in selected:
-        staged.unlink()
+if not args.public:
+    (app/"Jazz").mkdir(exist_ok=True)
+    selected = set()
+    for p in game.iterdir():
+        if p.is_file() and (re.fullmatch(r"\.(?:\d{3}|0SC|0FN|PSM|MUS)", p.suffix.upper())
+                            or re.fullmatch(r"MACRO\.[1-4]", p.name.upper())):
+            selected.add(p.name)
+            shutil.copyfile(p, app/"Jazz"/p.name)
+    # Index the levels actually shipped, including secret and bonus stages.
+    rows = []
+    for name in selected:
+        match = re.fullmatch(r"(LEVEL(\d)|BONUSMAP)\.(\d{3})", name.upper())
+        if not match:
+            continue
+        stage, world = match.group(2), int(match.group(3))
+        if stage is None:
+            rows.append(((1, world, 0), name, f"bonus {world + 1}"))
+            continue
+        planet = f"world {world:03}"
+        planet_file = game / f"PLANET.{world:03}"
+        if planet_file.exists():
+            header = planet_file.read_bytes()[:64]
+            title = header[3:3+header[2]].split(b"\0")[0].decode("ascii", "ignore").strip()
+            if title:
+                planet = title.lower()
+        rows.append(((0, world, int(stage)), name, f"{planet}  {int(stage) + 1}"))
+    (app/"levels.txt").write_text("".join(f"{name} {label}\n" for _, name, label in sorted(rows)))
+    for staged in (app/"Jazz").iterdir():
+        if staged.is_file() and staged.name not in selected:
+            staged.unlink()
 for name in ("libc.prx","libSceFios2.prx"):
     shutil.copyfile(sdk/"samples/graphics/sce_module"/name, app/"sce_module"/name)
 shutil.copyfile(sdk/"samples/SDL2/sce_sys/about/right.sprx",app/"sce_sys/about/right.sprx")
 shutil.copyfile(src/"COPYING", app/"COPYING")
+shutil.copytree(root/"licenses", app/"licenses", dirs_exist_ok=True)
+shutil.copyfile(src/"doc/licenses.txt", app/"licenses/OpenJazz-notices.txt")
+for component in ("xmp", "miniz", "argparse", "stb"):
+    shutil.copyfile(src/"ext"/component/"LICENSE", app/"licenses"/(component+".txt"))
 icon = src / "builds/ps4/assets/icon0.png"
 expected_ihdr = struct.pack(">IIBBBBB", 512, 512, 8, 2, 0, 0, 0)
 if icon.read_bytes()[:29] != b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + expected_ihdr:
@@ -98,9 +122,9 @@ tool = tools/"PkgTool.Core"
 sfo.unlink(missing_ok=True)
 run(tool,"sfo_new",sfo)
 for key,kind,length,value in [
-    ("APP_TYPE","Integer",4,1),("APP_VER","Utf8",8,"0.04"),("ATTRIBUTE","Integer",4,0),
+    ("APP_TYPE","Integer",4,1),("APP_VER","Utf8",8,version),("ATTRIBUTE","Integer",4,0),
     ("CATEGORY","Utf8",4,"gd"),("CONTENT_ID","Utf8",48,content),("DOWNLOAD_DATA_SIZE","Integer",4,0),
-    ("SYSTEM_VER","Integer",4,0),("TITLE","Utf8",128,"Jazz Jackrabbit"),("TITLE_ID","Utf8",12,"JAZZ01994"),("VERSION","Utf8",8,"0.04")]:
+    ("SYSTEM_VER","Integer",4,0),("TITLE","Utf8",128,"Jazz Jackrabbit"),("TITLE_ID","Utf8",12,"JAZZ01994"),("VERSION","Utf8",8,version)]:
     run(tool,"sfo_setentry",sfo,key,"--type",kind,"--maxsize",length,"--value",value)
 files = sorted(p.relative_to(app) for p in app.rglob("*") if p.is_file() and p.name != "project.gp4")
 run(tools/"create-gp4","-out","project.gp4","--content-id="+content,"--files"," ".join(map(str,files)),cwd=app)
@@ -117,4 +141,4 @@ for folder in sorted({p.parent for p in files}):
 tree.write(app/"project.gp4",encoding="utf-8",xml_declaration=True)
 run(tool,"pkg_build","project.gp4",dist,cwd=app)
 run(tool,"pkg_validate",dist/(content+".pkg"))
-os.replace(dist/(content+".pkg"),dist/"OpenJazz-PS4-0.04.pkg")
+os.replace(dist/(content+".pkg"),dist/f"OpenJazz-PS4-{version}{'' if args.public else '-local'}.pkg")

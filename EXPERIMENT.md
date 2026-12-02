@@ -27,3 +27,9 @@ Converting the same Jazz ELF with the bundled converter reproduced two identical
 The shared Linux SDK converter was updated after the two-fixture comparison. A physical launch test of the corrected Jazz package remains pending.
 
 OpenTyrian produced byte-identical OELF and eboot files with the original and final converters. The validated 0.04 Jazz PKG was extracted and booted in shadPS4. Diamondus and its music loaded. A full FTP readback of the new package matched SHA-256 f95ec609ee0f31f03642746cc2f771633185fd280646701d5b4d6abcb542b0ae.
+
+The user subsequently confirmed that the 0.04 full-data package works on their physical PS4.
+
+## 0.05 — public engine release
+
+The public package uses a fresh staging directory and an external game path. Extraction showed only the executable, replacement modules, package metadata, icon and license notices. No DOS game resources or prebuilt level catalog were present. In shadPS4 the extracted 0.05 executable loaded Diamondus (LEVEL0.000) and its music from /data/OpenJazz/Jazz/. The level selector discovered 109 stages in the separately supplied full installation. Physical verification applies to the private 0.04 package.
