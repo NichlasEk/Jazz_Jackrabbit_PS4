@@ -14,4 +14,6 @@ Tested the extracted PKG in shadPS4 using its keyboard-to-controller mapping. L3
 
 The replacement icon uses the same PNG header format as the OpenOrbis SDL2 sample and the OpenTyrian PS4 icon. It is a non-interlaced, 512 × 512 RGB image with eight bits per channel. The packager checks its header and places it at sce_sys/icon0.png. PkgTool stores it as the ICON0_PNG package entry.
 
+A clean clone built the joystick library and full package using the README commands. PkgTool validated the package. The extracted icon matched the repository asset byte for byte, and its PNG header matched both reference icons. All 316 extracted game resources matched the input files. The extracted executable booted as JAZZ01994 version 0.03 in shadPS4, loaded Diamondus and its music, and opened the cheat menu. The private FTP copy was read back in full and matched the local package.
+
 Physical installation, DualShock 4 input on hardware and a complete campaign playthrough remain unverified.
