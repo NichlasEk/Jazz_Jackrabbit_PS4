@@ -431,6 +431,16 @@ int Level::loop (bool& menu, int& option, bool& message) {
 	if (::loop(NORMAL_LOOP, paletteEffects, paused) == E_QUIT) return E_QUIT;
 
 
+#ifdef OJ_PS4
+	if (!multiplayer && controls.openCheatMenu()) {
+		unsigned int opened = globalTicks;
+		int result = cheatMenu();
+		tickOffset += globalTicks - opened;
+		video.setPalette(palette);
+		if (result != E_NONE) return result;
+	}
+#endif
+
 	if (controls.release(C_ESCAPE)) {
 
 		menu = !menu;

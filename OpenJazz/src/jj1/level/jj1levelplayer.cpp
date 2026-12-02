@@ -290,6 +290,9 @@ bool JJ1LevelPlayer::hasGem () {
  * @return Whether or not the hit was successful
  */
 bool JJ1LevelPlayer::hit (Player *source, unsigned int ticks) {
+#ifdef OJ_PS4
+	if (player->invincible) return false;
+#endif
 
 	// Invulnerable if reacting to e.g. having been hit
 	if (reaction != PR_NONE) return false;
@@ -353,6 +356,9 @@ bool JJ1LevelPlayer::hit (Player *source, unsigned int ticks) {
  * @param ticks time
  */
 void JJ1LevelPlayer::kill (Player *source, unsigned int ticks) {
+#ifdef OJ_PS4
+	if (player->invincible) return;
+#endif
 
 	if (reaction != PR_NONE) return;
 

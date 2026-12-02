@@ -58,6 +58,10 @@
 union SDL_Event;
 
 /// Keeps track of all control input
+#ifdef OJ_PS4
+#include <SDL_joystick.h>
+#endif
+
 class Controls {
 
 	private:
@@ -98,6 +102,13 @@ class Controls {
 
 		} ControlState;
 
+#ifdef OJ_PS4
+		SDL_Joystick *ps4Pad = nullptr;
+		bool stickClicksHeld = false;
+		bool cheatMenuPressed = false;
+		bool confirmHeld = false;
+		bool confirmPressed = false;
+#endif
 		Keys keys[CONTROLS];
 		Buttons buttons[CONTROLS];
 		Axes axes[CONTROLS];
@@ -116,6 +127,10 @@ class Controls {
 	public:
 		Controls ();
 
+#ifdef OJ_PS4
+		bool cheatConfirm() const { return confirmPressed; }
+		bool openCheatMenu() const { return cheatMenuPressed; }
+#endif
 		void init();
 		void deinit();
 

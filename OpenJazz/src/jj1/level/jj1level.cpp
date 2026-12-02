@@ -773,7 +773,7 @@ int JJ1Level::play () {
 	while (true) {
 
 		int ret = loop(pmenu, option, pmessage);
-		if (ret < 0) return ret;
+		if (ret != E_NONE) return ret;
 
 		// Check if level has been won
 		if (game && returnTime && (ticks > returnTime)) {
@@ -787,6 +787,9 @@ int JJ1Level::play () {
 			if (!multiplayer) {
 				// If the gem has been collected, play the bonus level
 				ret = playBonus();
+#ifdef OJ_PS4
+				if (ret == LEVEL_SELECTED) return ret;
+#endif
 
 				if (ret < 0) return ret;
 			}

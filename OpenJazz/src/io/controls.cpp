@@ -110,6 +110,17 @@
 	#define DEFAULT_KEY_TNT     (SDLK_5)
 #endif
 
+#ifdef OJ_PS4
+#define DEFAULT_BUTTON_ENTER 0
+#define DEFAULT_BUTTON_JUMP 0
+#define DEFAULT_BUTTON_SWIM 0
+#define DEFAULT_BUTTON_FIRE 2
+#define DEFAULT_BUTTON_ESCAPE 1
+#define DEFAULT_BUTTON_PAUSE 9
+#define DEFAULT_BUTTON_YES 0
+#define DEFAULT_BUTTON_NO 1
+#endif
+
 /* Arbitrary default button config */
 #ifndef DEFAULT_BUTTON_UP
 	#define DEFAULT_BUTTON_UP     (-1)
@@ -274,6 +285,8 @@ Controls::Controls () {
 void Controls::init() {
 #if OJ_SDL3
 	if(SDL_HasJoystick()) SDL_OpenJoystick(0);
+#elif defined(OJ_PS4)
+	if (SDL_NumJoysticks() > 0) ps4Pad = SDL_JoystickOpen(0);
 #else
 	if (SDL_NumJoysticks() > 0) SDL_JoystickOpen(0);
 #endif
@@ -282,6 +295,9 @@ void Controls::init() {
 void Controls::deinit() {
 #if OJ_SDL3
 	if(SDL_HasJoystick()) SDL_CloseJoystick(0);
+#elif defined(OJ_PS4)
+	if (ps4Pad) SDL_JoystickClose(ps4Pad);
+	ps4Pad = nullptr;
 #else
 	if (SDL_NumJoysticks() > 0) SDL_JoystickClose(0);
 #endif
@@ -611,6 +627,15 @@ int Controls::update (SDL_Event *event, LoopType type) {
  * Called once per game iteration. Updates input.
  */
 void Controls::loop () {
+#ifdef OJ_PS4
+	bool both = ps4Pad && SDL_JoystickGetButton(ps4Pad, 11) && SDL_JoystickGetButton(ps4Pad, 12);
+	cheatMenuPressed = both && !stickClicksHeld;
+	stickClicksHeld = both;
+	bool confirm = keys[C_ENTER].pressed || buttons[C_ENTER].pressed ||
+	               axes[C_ENTER].pressed || hats[C_ENTER].pressed;
+	confirmPressed = confirm && !confirmHeld;
+	confirmHeld = confirm;
+#endif
 
 	int count;
 

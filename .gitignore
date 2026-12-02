@@ -1,0 +1,10 @@
+/build/
+/data/
+/dist/
+/configure.log
+*.pkg
+*.oelf
+*.prx
+*.sprx
+eboot.bin
+__pycache__/

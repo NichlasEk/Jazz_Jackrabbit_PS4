@@ -177,6 +177,10 @@ int checkOptions (int argc, char *argv[]) {
  * @param pathCount Number of path arguments
  * @param paths Array of path argument strings
  */
+#ifdef OJ_PS4
+#include <sys/stat.h>
+#endif
+
 void startUp (const char *argv0, int pathCount, char *paths[]) {
 
 	File* file;
@@ -193,7 +197,7 @@ void startUp (const char *argv0, int pathCount, char *paths[]) {
 
 	// Use the path of the program, but check before, since it is not always available
 	// At least crashes in Dolphin emulator (Wii) and 3DS (.cia build)
-	if (argv0) {
+	if (argv0 && *argv0) {
 
 		int i = strlen(argv0) - 1;
 
@@ -212,7 +216,12 @@ void startUp (const char *argv0, int pathCount, char *paths[]) {
 	}
 
 	// Use the current working directory
+	#ifdef OJ_PS4
+	mkdir("/data/OpenJazz", 0777);
+	gamePaths.add(createString("/data/OpenJazz"), PATH_TYPE_CONFIG|PATH_TYPE_TEMP);
+#else
 	gamePaths.add(createString(""), PATH_TYPE_GAME|PATH_TYPE_CONFIG|PATH_TYPE_TEMP);
+#endif
 
 	// Use hard-coded data paths, if available
 #ifdef DATAPATH

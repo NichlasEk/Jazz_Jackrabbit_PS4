@@ -29,6 +29,9 @@
  */
 
 
+#ifdef OJ_PS4
+#include "game/game.h"
+#endif
 #include "jj1bullet.h"
 #include "event/jj1event.h"
 #include "jj1level.h"
@@ -816,7 +819,13 @@ void JJ1LevelPlayer::move (unsigned int ticks) {
 	if (level->getStage() != LS_END) {
 
 		// If the player has hit the bottom of the level, kill
-		if (y + F4 > TTOF(LH)) kill(NULL, ticks);
+		if (y + F4 > TTOF(LH)) {
+#ifdef OJ_PS4
+			if (player->invincible) player->game->resetPlayer(player);
+			else
+#endif
+				kill(NULL, ticks);
+		}
 
 		// Handle spikes
 		if (level->checkSpikes(x + PXO_MID, y + PYO_TOP - F4) ||

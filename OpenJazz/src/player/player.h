@@ -103,6 +103,9 @@ class Player {
 		void addAmmo (int type, int amount);
 
 	public:
+#ifdef OJ_PS4
+		bool invincible = false;
+#endif
 		int teamScore; ///< Team's total score
 
 		Player  ();

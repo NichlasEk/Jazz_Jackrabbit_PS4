@@ -41,6 +41,9 @@
 // Return values
 #define WON  1
 #define LOST 2
+#ifdef OJ_PS4
+#define LEVEL_SELECTED 3
+#endif
 
 // Time interval
 #define T_STEP 16
@@ -96,6 +99,9 @@ class Level {
 		DebugMenu   debugMenu;
 #endif
 
+#ifdef OJ_PS4
+		int cheatMenu();
+#endif
 		int select (bool& menu, int option);
 
 	protected:

@@ -357,6 +357,12 @@ int Game::play () {
 		int ret = playLevel(levelFile, !multiplayer, checkpoint);
 
 		if (ret <= 0) return ret;
+#ifdef OJ_PS4
+		if (ret == LEVEL_SELECTED) {
+			checkpoint = false;
+			continue;
+		}
+#endif
 
 		if (levelFile && isFileType(levelFile, "bonusmap", 8)) {
 

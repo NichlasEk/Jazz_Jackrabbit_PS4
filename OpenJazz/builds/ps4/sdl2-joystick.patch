@@ -1,0 +1,117 @@
+--- a/src/joystick/ps4/SDL_sysjoystick.c
++++ b/src/joystick/ps4/SDL_sysjoystick.c
+@@ -27,8 +27,9 @@
+ #if SDL_JOYSTICK_PS4
+ 
+ /* This is the PSP implementation of the SDL joystick API */
+-#include <pad.h>
+-#include <kernel.h>
++#include <orbis/Pad.h>
++#include <orbis/UserService.h>
++#include <orbis/libkernel.h>
+ 
+ #include <stdio.h>      /* For the definition of NULL */
+ #include <stdlib.h>
+@@ -54,8 +55,8 @@
+ 
+ uint32_t nPads = 0;
+ 
+-SceUserServiceUserId userId, pad_users[MAX_PADS];
+-SceUserServiceLoginUserIdList userIdList;
++OrbisUserServiceUserId userId, pad_users[MAX_PADS];
++OrbisUserServiceLoginUserIdList userIdList;
+ 
+ 
+ 
+@@ -71,10 +72,10 @@
+ 
+ 	nPads = 0;
+ 
+-	for (int i = 0; i < SCE_USER_SERVICE_MAX_LOGIN_USERS; i++) {
+-		if (SCE_USER_SERVICE_USER_ID_INVALID != (userId = userIdList.userId[i])) {
+-			int32_t handle = scePadOpen(userId, SCE_PAD_PORT_TYPE_STANDARD, 0, NULL);
+-			if (handle > 0 || handle== SCE_PAD_ERROR_ALREADY_OPENED) {
++	for (int i = 0; i < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; i++) {
++		if (ORBIS_USER_SERVICE_USER_ID_INVALID != (userId = userIdList.userId[i])) {
++			int32_t handle = scePadOpen(userId, ORBIS_PAD_PORT_TYPE_STANDARD, 0, NULL);
++			if (handle > 0 || handle== ORBIS_PAD_ERROR_ALREADY_OPENED) {
+ 				if(handle>0) printf("@@@@ got pad[%d] handle %X\n", nPads, handle);
+ 				pad_users[nPads++] = userId;
+ 				if (nPads >= MAX_PADS)
+@@ -97,7 +98,7 @@
+ 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");	// Checks for keyboard focus ability, 'or something'
+ 
+ 	int32_t res = sceUserServiceInitialize(NULL);
+-	if(SCE_OK != res && SCE_USER_SERVICE_ERROR_ALREADY_INITIALIZED != res)
++	if(SCE_OK != res && ORBIS_USER_SERVICE_ERROR_ALREADY_INITIALIZED != res)
+ 		return SDL_SetError("Error sceUserServiceInitialize() failed!");
+ 
+ 	if (SCE_OK != sceUserServiceGetInitialUser(&userId))
+@@ -122,7 +123,7 @@
+ {
+ 	if (device_index >= MAX_PADS) device_index = MAX_PADS - 1;
+ 
+-	for (int i = 0; i < SCE_USER_SERVICE_MAX_LOGIN_USERS; i++)
++	for (int i = 0; i < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; i++)
+ 		if(pad_users[device_index] == userIdList.userId[i])
+ 			return i;
+ 
+@@ -161,7 +162,7 @@
+ {
+ 	if (device_index >= MAX_PADS) device_index = MAX_PADS - 1;
+ 
+-    return scePadGetHandle(pad_users[device_index], SCE_PAD_PORT_TYPE_STANDARD, 0);
++    return scePadGetHandle(pad_users[device_index], ORBIS_PAD_PORT_TYPE_STANDARD, 0);
+ }
+ 
+ #if 0
+@@ -218,7 +219,7 @@
+  */
+ void PS4_JoystickUpdate(SDL_Joystick *joystick)
+ {
+-	ScePadData data;
++	OrbisPadData data;
+ 
+ //	printf("(((((((((( JS UPDATE %X ))))))))) \n", joystick->instance_id);
+ 
+@@ -237,11 +238,11 @@
+ 	//leftx:a0,lefty:a1,lefttrigger:a2,rightx:a3,righty:a4,righttrigger:a5,
+ 
+ 	const static uint32_t ds4_map[DS4_BTN_COUNT] = {
+-		SCE_PAD_BUTTON_CROSS, SCE_PAD_BUTTON_CIRCLE, SCE_PAD_BUTTON_SQUARE, SCE_PAD_BUTTON_TRIANGLE, SCE_PAD_BUTTON_L1, SCE_PAD_BUTTON_R1,
++		ORBIS_PAD_BUTTON_CROSS, ORBIS_PAD_BUTTON_CIRCLE, ORBIS_PAD_BUTTON_SQUARE, ORBIS_PAD_BUTTON_TRIANGLE, ORBIS_PAD_BUTTON_L1, ORBIS_PAD_BUTTON_R1,
+ 		0, /* b6? */ 0, /* b7? */ 0, /* no share/back btn atm */
+-		SCE_PAD_BUTTON_OPTIONS, 0 /* no guide button atm */, SCE_PAD_BUTTON_L3, SCE_PAD_BUTTON_R3,
+-		SCE_PAD_BUTTON_UP, SCE_PAD_BUTTON_DOWN, SCE_PAD_BUTTON_LEFT, SCE_PAD_BUTTON_RIGHT,
+-		SCE_PAD_BUTTON_TOUCH_PAD, SCE_PAD_BUTTON_L2, SCE_PAD_BUTTON_R2,
++		ORBIS_PAD_BUTTON_OPTIONS, 0 /* no guide button atm */, ORBIS_PAD_BUTTON_L3, ORBIS_PAD_BUTTON_R3,
++		ORBIS_PAD_BUTTON_UP, ORBIS_PAD_BUTTON_DOWN, ORBIS_PAD_BUTTON_LEFT, ORBIS_PAD_BUTTON_RIGHT,
++		ORBIS_PAD_BUTTON_TOUCH_PAD, ORBIS_PAD_BUTTON_L2, ORBIS_PAD_BUTTON_R2,
+ 	};
+ 
+ #if 0
+@@ -266,7 +267,8 @@
+ 
+ #define aS16(axe) -32768 + ((axe) << 8)
+ 
+-#define setA(n,axe) { Sint16 tmp = aS16(axe); if (tmp < -1000 || tmp > 1000) { SDL_PrivateJoystickAxis(joystick, (n), tmp); } }
++// ScummVM PS4 modification: always report neutral; filtering it leaves stale velocity.
++#define setA(n,axe) { Sint16 tmp = aS16(axe); if (tmp >= -1000 && tmp <= 1000) tmp = 0; SDL_PrivateJoystickAxis(joystick, (n), tmp); }
+ #if 0
+ 	Sint16 lX = -32768 + (data.leftStick.x << 8);	//-128 + data.leftStick.x;
+ 	Sint16 lY = -32768 + (data.leftStick.y << 8);	//-128 + data.leftStick.y;
+@@ -292,10 +294,10 @@
+ 	setA(6, data.analogButtons.r2);
+ 
+ 	Uint8 hat = SDL_HAT_CENTERED;
+-	if (s_btns & SCE_PAD_BUTTON_UP)		hat |= SDL_HAT_UP;
+-	if (s_btns & SCE_PAD_BUTTON_DOWN)	hat |= SDL_HAT_DOWN;
+-	if (s_btns & SCE_PAD_BUTTON_LEFT)	hat |= SDL_HAT_LEFT;
+-	if (s_btns & SCE_PAD_BUTTON_RIGHT)	hat |= SDL_HAT_RIGHT;
++	if (s_btns & ORBIS_PAD_BUTTON_UP)		hat |= SDL_HAT_UP;
++	if (s_btns & ORBIS_PAD_BUTTON_DOWN)	hat |= SDL_HAT_DOWN;
++	if (s_btns & ORBIS_PAD_BUTTON_LEFT)	hat |= SDL_HAT_LEFT;
++	if (s_btns & ORBIS_PAD_BUTTON_RIGHT)	hat |= SDL_HAT_RIGHT;
+ 	SDL_PrivateJoystickHat(joystick, 0, hat);
+ }
+ 

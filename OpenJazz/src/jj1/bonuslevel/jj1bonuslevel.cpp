@@ -533,6 +533,9 @@ void JJ1BonusLevel::receive (unsigned char* buffer) {
  */
 int JJ1BonusLevel::step () {
 	// Check if time has run out
+	#ifdef OJ_PS4
+	if (localPlayer->invincible && ticks > endTime) endTime = ticks + 1000;
+#endif
 	if (ticks > endTime) {
 		playSound(SE::OW);
 
@@ -756,7 +759,7 @@ int JJ1BonusLevel::play () {
 	while (true) {
 
 		int ret = loop(pmenu, option, pmessage);
-		if (ret < 0) return ret;
+		if (ret != E_NONE) return ret;
 
 		// Check if level has been won
 		if (returnTime && (ticks > returnTime)) {

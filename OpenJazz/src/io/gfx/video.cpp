@@ -258,6 +258,9 @@ void Video::findResolutions () {
 bool Video::init (SetupOptions cfg) {
 
 	fullscreen = cfg.fullScreen;
+#ifdef OJ_PS4
+	fullscreen = true;
+#endif
 
 	// The window stays for whole runtime, as it is needed for
 	// e.g. determining desktop resolution
@@ -406,8 +409,10 @@ bool Video::reset (int width, int height) {
 		return false;
 	}
 
+#ifndef OJ_PS4
 	SDL_SetWindowSize(window, screenW, screenH);
 	SDL_SetWindowFullscreen(window, fullscreen? SDL_WINDOW_FULLSCREEN_DESKTOP: 0);
+#endif
 #else
 	screen = SDL_SetVideoMode(screenW, screenH, 8, fullscreen? FULLSCREEN_FLAGS: WINDOWED_FLAGS);
 	if (!screen) return false;
