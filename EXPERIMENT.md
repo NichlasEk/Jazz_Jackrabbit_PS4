@@ -17,3 +17,13 @@ The replacement icon uses the same PNG header format as the OpenOrbis SDL2 sampl
 A clean clone built the joystick library and full package using the README commands. PkgTool validated the package. The extracted icon matched the repository asset byte for byte, and its PNG header matched both reference icons. All 316 extracted game resources matched the input files. The extracted executable booted as JAZZ01994 version 0.03 in shadPS4, loaded Diamondus and its music, and opened the cheat menu. The private FTP copy was read back in full and matched the local package.
 
 Physical installation, DualShock 4 input on hardware and a complete campaign playthrough remain unverified.
+
+## 0.04 — executable layout on physical PS4
+
+The installed 0.03 package matched the delivered SHA-256. Its two PRX modules matched the SDK originals, including their filenames and paths. Seven seconds after the installed package's FTP timestamp, the shell reported CE-41839-5 on system software 13.52. The error record belonged to the shell, contained no detailed loader report and did not name the failing game. No OpenJazz application log or core dump was available.
+
+Converting the same Jazz ELF with the bundled converter reproduced two identical writable PT_LOAD entries at 0x2c8000. The updated converter emitted one. A comparison with the OpenTyrian ELF also exposed a 24-byte alignment gap before BSS. The local converter patch uses the end address of BSS, preserving OpenTyrian's original writable extent of 0x17f200 bytes. The Jazz packager independently checks load ranges before accepting a binary.
+
+The shared Linux SDK converter was updated after the two-fixture comparison. A physical launch test of the corrected Jazz package remains pending.
+
+OpenTyrian produced byte-identical OELF and eboot files with the original and final converters. The validated 0.04 Jazz PKG was extracted and booted in shadPS4. Diamondus and its music loaded. A full FTP readback of the new package matched SHA-256 f95ec609ee0f31f03642746cc2f771633185fd280646701d5b4d6abcb542b0ae.

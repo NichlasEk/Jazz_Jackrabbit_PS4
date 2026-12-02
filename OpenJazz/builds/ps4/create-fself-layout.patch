@@ -1,0 +1,28 @@
+--- a/pkg/oelf/OELFGenProgramHeaders.go
++++ b/pkg/oelf/OELFGenProgramHeaders.go
+@@ -44,8 +44,11 @@
+ 	allDataFilesz := (lastDataSection.Offset - firstDataSection.Offset) + lastDataSection.Size
+ 	allDataMemsz := (lastDataSection.Addr - firstDataSection.Addr) + lastDataSection.Size
+ 
+-	if bssSection != nil {
+-		allDataMemsz += align(bssSection.Size, 16);
++	if bssSection != nil && bssSection.Addr >= firstDataSection.Addr {
++		end := bssSection.Addr - firstDataSection.Addr + bssSection.Size
++		if end > allDataMemsz {
++			allDataMemsz = end
++		}
+ 	}
+ 	if orbisElf.IsLibrary {
+ 		procParamSection = orbisElf.ElfToConvert.Section(".data.sce_module_param")
+@@ -53,7 +56,10 @@
+ 
+ 	// Get GNU_RELRO header pre-emptively (we'll need to check it to eliminate duplicate PT_LOAD headers)
+ 	gnuRelroSegment := orbisElf.getProgramHeader(elf.PT_GNU_RELRO, elf.PF_R)
+-	relroAlignedMemsz := align(gnuRelroSegment.Memsz, 0x4000);
++	var relroAlignedMemsz uint64
++	if gnuRelroSegment != nil {
++		relroAlignedMemsz = align(gnuRelroSegment.Memsz, 0x4000)
++	}
+ 
+ 	// First pass: drop program headers that we don't need and copy all others
+ 	for _, progHeader := range orbisElf.ElfToConvert.Progs {

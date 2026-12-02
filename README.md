@@ -1,6 +1,6 @@
 # Jazz Jackrabbit for PlayStation 4
 
-Play the original 1994 Jazz Jackrabbit campaign on PS4 with the OpenJazz engine, OpenOrbis and SDL2. Version **0.03** adds a new home-screen icon. The in-game cheat menu supports invincibility, extra lives and direct level selection. Bring the files from your own DOS installation to build a single local PKG.
+Play the original 1994 Jazz Jackrabbit campaign on PS4 with the OpenJazz engine, OpenOrbis and SDL2. Version **0.04** corrects the executable layout produced by older OpenOrbis SDKs. The in-game cheat menu supports invincibility, extra lives and direct level selection. Bring the files from your own DOS installation to build a single local PKG.
 
 ![Jazz running through Diamondus in shadPS4](docs/screenshots/diamondus.png)
 
@@ -35,7 +35,7 @@ The full installation used for testing contains **79 regular and secret stages a
 
 ## Build a local PKG
 
-On Linux, install Git, Python 3, CMake, Ninja, Clang, LLD, llvm-ar, patch and the OpenOrbis PS4 Toolchain with its SDL2 library, sample modules and Linux packaging tools. Set `OO_PS4_TOOLCHAIN` to the SDK directory containing `include/`, `lib/`, `samples/` and `bin/linux/`. [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
+On Linux, install Git, Python 3, CMake, Ninja, Go, Clang, LLD, llvm-ar, patch and the OpenOrbis PS4 Toolchain with its SDL2 library, sample modules and Linux packaging tools. Set `OO_PS4_TOOLCHAIN` to the SDK directory containing `include/`, `lib/`, `samples/` and `bin/linux/`. [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
 
 Clone the repository and prepare SDL2. This builds the PS4 joystick driver with a fix for analog sticks that keep moving after returning to center.
 
@@ -55,7 +55,13 @@ Pass the directory containing `MENU.000`, `LEVEL0.000` and the other original fi
 python3 OpenJazz/builds/ps4/package.py "/path/to/Jazz"
 ```
 
-The output is **`dist/OpenJazz-PS4-0.03.pkg`**, title ID **`JAZZ01994`**. Install that single file using your PS4 homebrew package installer. The package includes the selected game resources under `/app0/Jazz`. OpenJazz uses `/data/OpenJazz` for writable configuration and logs. The original game files and locally built packages stay outside version control.
+The output is **`dist/OpenJazz-PS4-0.04.pkg`**, title ID **`JAZZ01994`**. Install that single file using your PS4 homebrew package installer. The package includes the selected game resources under `/app0/Jazz`. OpenJazz uses `/data/OpenJazz` for writable configuration and logs. The original game files and locally built packages stay outside version control.
+
+## Compatibility with older OpenOrbis installations
+
+The packaging script checks the converted Orbis ELF for overlapping load segments. If the SDK converter produces duplicates, it builds the pinned converter and repeats the check before packaging. The corrected converter also includes alignment padding when calculating the writable segment's coverage of BSS.
+
+To build the converter for use in other projects, run `bash OpenJazz/builds/ps4/build-create-fself.sh`. The output is `build/create-fself`. To upgrade a shared Linux SDK, back up its existing `bin/linux/create-fself` before installing the corrected executable at that path. [OpenOrbis converter revision](https://github.com/OpenOrbis/create-fself/tree/f2da6229684ce320f673c06fceac9c218f621788)
 
 ## Run in shadPS4
 

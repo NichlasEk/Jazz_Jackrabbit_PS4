@@ -30,8 +30,32 @@ run("cmake", "--build", build/"native", "--target", "OpenJazz", "-j8")
 for d in ("Jazz", "sce_sys/about", "sce_module"):
     (app/d).mkdir(parents=True, exist_ok=True)
 dist.mkdir(exist_ok=True)
-run(tools/"create-fself", "-in", build/"native/OpenJazz", "-out", build/"OpenJazz.oelf",
-    "--eboot", app/"eboot.bin", "--paid", "0x3800000000000011")
+def convert(converter):
+    run(converter, "-in", build/"native/OpenJazz", "-out", build/"OpenJazz.oelf",
+        "--eboot", app/"eboot.bin", "--paid", "0x3800000000000011")
+
+
+def has_overlapping_loads(path):
+    data = path.read_bytes()
+    phoff, = struct.unpack_from("<Q", data, 32)
+    entsize, count = struct.unpack_from("<HH", data, 54)
+    ranges = []
+    for i in range(count):
+        kind, _, _, addr, _, _, size, _ = struct.unpack_from("<IIQQQQQQ", data, phoff + entsize * i)
+        if kind == 1 and size:
+            ranges.append((addr, addr + size))
+    ranges.sort()
+    return any(end > following for (_, end), (following, _) in zip(ranges, ranges[1:]))
+
+
+convert(tools/"create-fself")
+if has_overlapping_loads(build/"OpenJazz.oelf"):
+    # The bundled converter can emit duplicate writable PT_LOAD entries for this game.
+    run("bash", src/"builds/ps4/build-create-fself.sh")
+    converter = build/"create-fself"
+    convert(converter)
+    if has_overlapping_loads(build/"OpenJazz.oelf"):
+        sys.exit("Overlapping PT_LOAD entries in the converted executable")
 selected = set()
 for p in game.iterdir():
     if p.is_file() and (re.fullmatch(r"\.(?:\d{3}|0SC|0FN|PSM|MUS)", p.suffix.upper())
@@ -74,9 +98,9 @@ tool = tools/"PkgTool.Core"
 sfo.unlink(missing_ok=True)
 run(tool,"sfo_new",sfo)
 for key,kind,length,value in [
-    ("APP_TYPE","Integer",4,1),("APP_VER","Utf8",8,"0.03"),("ATTRIBUTE","Integer",4,0),
+    ("APP_TYPE","Integer",4,1),("APP_VER","Utf8",8,"0.04"),("ATTRIBUTE","Integer",4,0),
     ("CATEGORY","Utf8",4,"gd"),("CONTENT_ID","Utf8",48,content),("DOWNLOAD_DATA_SIZE","Integer",4,0),
-    ("SYSTEM_VER","Integer",4,0),("TITLE","Utf8",128,"Jazz Jackrabbit"),("TITLE_ID","Utf8",12,"JAZZ01994"),("VERSION","Utf8",8,"0.03")]:
+    ("SYSTEM_VER","Integer",4,0),("TITLE","Utf8",128,"Jazz Jackrabbit"),("TITLE_ID","Utf8",12,"JAZZ01994"),("VERSION","Utf8",8,"0.04")]:
     run(tool,"sfo_setentry",sfo,key,"--type",kind,"--maxsize",length,"--value",value)
 files = sorted(p.relative_to(app) for p in app.rglob("*") if p.is_file() and p.name != "project.gp4")
 run(tools/"create-gp4","-out","project.gp4","--content-id="+content,"--files"," ".join(map(str,files)),cwd=app)
@@ -93,4 +117,4 @@ for folder in sorted({p.parent for p in files}):
 tree.write(app/"project.gp4",encoding="utf-8",xml_declaration=True)
 run(tool,"pkg_build","project.gp4",dist,cwd=app)
 run(tool,"pkg_validate",dist/(content+".pkg"))
-os.replace(dist/(content+".pkg"),dist/"OpenJazz-PS4-0.03.pkg")
+os.replace(dist/(content+".pkg"),dist/"OpenJazz-PS4-0.04.pkg")
