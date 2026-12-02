@@ -1,0 +1,13 @@
+diff --git a/src/http_server.cpp b/src/http_server.cpp
+--- a/src/http_server.cpp
++++ b/src/http_server.cpp
+@@ -281,6 +281,9 @@ void LanHttpServer::RunLoop() {
+         }
+         HandleClient(cfd);
+         lan::close(cfd);
++        // The game takes over after the final response. Avoid a blocking accept
++        // while the main thread joins the installer thread on Orbis.
++        if (state_.provisioning_done.load()) break;
+     }
+ }
+ 

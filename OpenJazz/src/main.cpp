@@ -628,7 +628,14 @@ void logSDLVersion() {
  *
  * Initialises SDL and launches game.
  */
+#ifdef OJ_EUTHERPORT
+bool setupJazzData();
+#endif
+
 int main(int argc, char *argv[]) {
+#ifdef OJ_EUTHERPORT
+    if (!setupJazzData()) return 1;
+#endif
 
 	int ret;
 	const char *argv0 = NULL;

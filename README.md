@@ -2,7 +2,16 @@
 
 Play the original 1994 Jazz Jackrabbit campaign on PS4 with the OpenJazz engine, OpenOrbis and SDL2. The in-game cheat menu supports invincibility, extra lives and direct level selection.
 
-## Install the public release
+## Install with EutherPort (folder or ZIP)
+
+1. Install **OpenJazz-PS4-0.06-EutherPort.pkg** and launch **OpenJazz EutherPort**. [Download the EutherPort release](https://github.com/NichlasEk/Jazz_Jackrabbit_PS4/releases/tag/v0.06)
+2. Scan the QR code or open the displayed address on a phone or computer on the same local network.
+3. Choose your DOS game folder or a ZIP of that folder. A ZIP can contain a wrapper directory and lowercase filenames. Choose an archive containing exactly one installation. Standard stored and Deflate ZIPs up to 128 MiB are supported.
+4. Keep the page open until the transfer finishes. The console starts OpenJazz and uses the installed data on subsequent launches. During play, press L3 + R3 for the cheat menu and level select.
+
+The EutherPort package uses title ID `JZEP01994` and stores game resources under `/data/OpenJazz/EutherPort/Jazz/`. Both editions can be installed together. Both downloads include the engine and require the player's own game data.
+
+## Install with FTP
 
 1. Download **OpenJazz-PS4-0.05.pkg** from the [GitHub release](https://github.com/NichlasEk/Jazz_Jackrabbit_PS4/releases/tag/v0.05).
 2. On the console, create `/data/OpenJazz/Jazz/`. Copy the contents of your own Jazz Jackrabbit DOS game directory there. Check that the resulting path is `/data/OpenJazz/Jazz/MENU.000`. Use the same guest path in shadPS4 by placing the files under `data/OpenJazz/Jazz/` in its user directory.
@@ -58,7 +67,9 @@ cmake -S OpenJazz -B build/native -G Ninja \
   -DOPENJAZZ_SDL2_ARCHIVE="$PWD/build/sdl2/libSDL2.a"
 ```
 
-To reproduce the public package, run `python3 OpenJazz/builds/ps4/package.py --public`. To build a private all-in-one package, pass the directory containing `MENU.000`, `LEVEL0.000` and the other original files. You can also place them in `data/Jazz/` and omit the argument.
+To build the EutherPort package, run `python3 OpenJazz/builds/ps4/package.py --eutherport`. CMake fetches the pinned OrbisRecompProvisioner revision. The installer embeds fflate 0.8.2 and works entirely on the local network. [OrbisRecompProvisioner](https://github.com/NichlasEk/OrbisRecompProvisioner/tree/0d60fe2067b54b8b59282abdf887f89461392d13) · [fflate license](OpenJazz/builds/ps4/eutherport/fflate-LICENSE)
+
+To reproduce the FTP package, run `python3 OpenJazz/builds/ps4/package.py --public`. To build a private all-in-one package, pass the directory containing `MENU.000`, `LEVEL0.000` and the other original files. You can also place them in `data/Jazz/` and omit the argument.
 
 ```sh
 python3 OpenJazz/builds/ps4/package.py "/path/to/Jazz"

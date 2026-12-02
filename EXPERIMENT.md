@@ -33,3 +33,9 @@ The user subsequently confirmed that the 0.04 full-data package works on their p
 ## 0.05 — public engine release
 
 The public package uses a fresh staging directory and an external game path. Extraction showed only the executable, replacement modules, package metadata, icon and license notices. No DOS game resources or prebuilt level catalog were present. In shadPS4 the extracted 0.05 executable loaded Diamondus (LEVEL0.000) and its music from /data/OpenJazz/Jazz/. The level selector discovered 109 stages in the separately supplied full installation. Physical verification applies to the private 0.04 package.
+
+## 0.06 — EutherPort folder and ZIP import
+
+Firefox uploaded the full DOS installation to the extracted EutherPort PKG running in shadPS4. The folder and ZIP tests each started with an empty game directory. The Deflate ZIP had lowercase filenames under `dos/jazz/`. Both imports produced 316 resources identical to the local originals. A ZIP containing only a README produced an error and allowed another selection. The release PKG passed PkgTool validation and contained the engine, setup page, artwork, modules and notices.
+
+The initial handoff to SDL exposed a second process-wide audio initialization. The EutherPort build now reuses the successful initialization and exits the HTTP accept loop after the final response. The game loaded Diamondus after upload, and a subsequent launch skipped the installer. L3 + R3 opened the cheat menu in the level. Hardware testing of this edition is pending.
